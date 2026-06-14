@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Workplace Suggestions Box</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { min-height: 100vh; background: #0F0F14; color: #E8E6F0; font-family: 'Inter', sans-serif; display: flex; flex-direction: column; align-items: center; padding: 48px 16px; }
+    h1 { font-size: 28px; font-weight: 700; color: #E8E6F0; }
+    .eyebrow { font-size: 11px; letter-spacing: 3px; color: #6C6A80; text-transform: uppercase; margin-bottom: 6px; }
+    .divider { height: 1px; background: #2E2C3D; margin-top: 20px; }
+    .card { background: #1A1A24; border: 1px solid #2E2C3D; border-radius: 16px; padding: 32px 28px; width: 100%; }
+    label { font-size: 12px; color: #6C6A80; letter-spacing: 1px; text-transform: uppercase; display: block; margin-bottom: 8px; }
+    select, input, textarea {
+      width: 100%; background: #0F0F14; border: 1px solid #2E2C3D;
+      color: #E8E6F0; padding: 12px 14px; border-radius: 8px;
+      font-size: 14px; outline: none; font-family: inherit; margin-bottom: 20px;
+    }
+    input.error, textarea.error { border-color: #e74c3c; }
+    textarea { resize: vertical; }
+    button.primary {
+      width: 100%; background: #4F6EF7; color: #fff; border: none;
+      padding: 14px; border-radius: 8px; font-size: 15px; font-weight: 600;
+      cursor: pointer; transition: background 0.2s;
+    }
+    button.primary:disabled { background: #2E2C3D; color: #555; cursor: not-allowed; }
+    button.secondary {
+      font-size: 12px; background: none; border: 1px solid #2E2C3D;
+      color: #6C6A80; padding: 8px 16px; border-radius: 6px; cursor: pointer; letter-spacing: 1px;
+    }
+    .error-msg { color: #e74c3c; font-size: 12px; margin: -12px 0 12px; }
+    .success-banner {
+      background: #1A1A24; border: 1px solid #27AE60; border-radius: 12px;
+      padding: 20px 24px; margin-bottom: 28px; display: flex; align-items: center; gap: 12px;
+    }
+    .toggle-wrap { display: flex; align-items: center; gap: 10px; margin: 4px 0 24px; }
+    .toggle {
+      width: 36px; height: 20px; border-radius: 10px; position: relative;
+      cursor: pointer; transition: background 0.2s; flex-shrink: 0;
+    }
+    .toggle-knob {
+      width: 14px; height: 14px; background: #fff; border-radius: 50%;
+      position: absolute; top: 3px; transition: left 0.2s;
+    }
+    .status-badge { font-size: 11px; font-weight: 600; }
+    .tag {
+      font-size: 11px; background: #0F0F14; border: 1px solid #2E2C3D;
+      color: #9E9CB0; padding: 3px 10px; border-radius: 20px;
+    }
+    .suggestion-card { background: #1A1A24; border: 1px solid #2E2C3D; border-radius: 12px; padding: 20px 22px; margin-bottom: 12px; }
+    .status-btn {
+      font-size: 11px; padding: 5px 12px; border-radius: 6px;
+      cursor: pointer; background: none;
+    }
+    .delete-btn {
+      font-size: 11px; padding: 5px 12px; border-radius: 6px;
+      border: 1px solid #2E2C3D; background: none; color: #e74c3c; cursor: pointer; margin-left: auto;
+    }
+    #loading-screen { display: flex; align-items: center; justify-content: center; min-height: 100vh; width: 100%; }
+    #app { width: 100%; display: none; flex-direction: column; align-items: center; }
+    #save-status { font-size: 11px; letter-spacing: 1px; }
+    .filter-row { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; align-items: center; }
+    .filter-row select { margin-bottom: 0; width: auto; }
+    .pw-section { border-top: 1px solid #2E2C3D; padding-top: 20px; margin-top: 20px; }
+    .settings-bar { background: #1A1A24; border: 1px solid #2E2C3D; border-radius: 12px; padding: 16px 20px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; }
+    .settings-label { font-size: 12px; color: #6C6A80; letter-spacing: 1px; text-transform: uppercase; }
+    .change-pw-btn { font-size: 12px; background: none; border: 1px solid #2E2C3D; color: #9E9CB0; padding: 6px 14px; border-radius: 6px; cursor: pointer; }
+    #empty-state { text-align: center; padding: 60px 0; color: #3E3C50; }
+  </style>
+</head>
+<body>
+
+<div id="loading-screen">
+  <p style="color:#6C6A80;letter-spacing:2px;font-size:13px;">LOADING...</p>
+</div>
+
+<div id="app">
+
+  <!-- HEADER -->
+  <div style="width:100%;max-width:560px;margin-bottom:40px;" id="header-wrap">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <p class="eyebrow">Workplace</p>
+        <h1>Suggestions Box</h1>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span id="save-status"></span>
+        <button class="secondary" id="admin-btn">Admin</button>
+      </div>
+    </div>
+    <div class="divider"></div>
+  </div>
+
+  <!-- SUBMIT VIEW -->
+  <div id="view-submit" style="width:100%;max-width:560px;display:none;">
+    <div id="thanks-banner" class="success-banner" style="display:none;">
+      <span style="font-size:20px;">✓</span>
+      <div>
+        <p style="font-weight:600;color:#27AE60;">Suggestion submitted</p>
+        <p style="font-size:13px;color:#6C6A80;margin-top:4px;">Thanks for helping improve our workplace.</p>
+      </div>
+    </div>
+    <div class="card">
+      <p style="font-size:14px;color:#9E9CB0;line-height:1.6;margin-bottom:24px;">Share your thoughts anonymously. All submissions go directly to the admin team.</p>
+      <label>Category</label>
+      <select id="form-category">
+        <option>General</option><option>Culture</option><option>Processes</option>
+        <option>Management</option><option>Facilities</option><option>Other</option>
+      </select>
+      <label>Your Suggestion</label>
+      <textarea id="form-text" rows="5" placeholder="What's on your mind?"></textarea>
+      <div class="toggle-wrap">
+        <div class="toggle" id="anon-toggle" style="background:#4F6EF7;">
+          <div class="toggle-knob" id="anon-knob" style="left:18px;"></div>
+        </div>
+        <span style="font-size:13px;color:#9E9CB0;">Submit anonymously</span>
+      </div>
+      <button class="primary" id="submit-btn" disabled>Submit Suggestion</button>
+    </div>
+  </div>
+
+  <!-- LOGIN VIEW -->
+  <div id="view-login" style="width:100%;max-width:400px;display:none;">
+    <div class="card" style="border-radius:16px;padding:36px 28px;">
+      <p class="eyebrow" style="margin-bottom:20px;">Admin Access</p>
+      <label>Password</label>
+      <input type="password" id="login-password" placeholder="Enter admin password" />
+      <p id="login-error" class="error-msg" style="display:none;"></p>
+      <button class="primary" id="login-btn" style="margin-top:8px;">Sign In</button>
+      <p style="font-size:11px;color:#3E3C50;text-align:center;margin-top:16px;">Default password: admin123</p>
+    </div>
+  </div>
+
+  <!-- ADMIN VIEW -->
+  <div id="view-admin" style="width:100%;max-width:700px;display:none;">
+
+    <!-- Settings / Change Password -->
+    <div class="settings-bar" id="settings-bar">
+      <span class="settings-label">Admin Settings</span>
+      <button class="change-pw-btn" id="change-pw-toggle">Change Password</button>
+    </div>
+    <div id="pw-section" style="display:none;background:#1A1A24;border:1px solid #2E2C3D;border-radius:12px;padding:20px 22px;margin-bottom:24px;">
+      <label>Current Password</label>
+      <input type="password" id="pw-current" placeholder="Enter current password" />
+      <label>New Password</label>
+      <input type="password" id="pw-new" placeholder="At least 6 characters" />
+      <label>Confirm New Password</label>
+      <input type="password" id="pw-confirm" placeholder="Repeat new password" />
+      <p id="pw-error" class="error-msg" style="display:none;"></p>
+      <p id="pw-success" style="color:#27AE60;font-size:14px;display:none;">✓ Password updated successfully.</p>
+      <button class="primary" id="pw-save-btn" style="width:auto;padding:10px 20px;font-size:13px;">Update Password</button>
+    </div>
+
+    <!-- Filters -->
+    <div class="filter-row">
+      <select id="filter-status">
+        <option>All</option><option>New</option><option>Under Review</option><option>Resolved</option><option>Dismissed</option>
+      </select>
+      <select id="filter-category">
+        <option>All</option><option>General</option><option>Culture</option><option>Processes</option><option>Management</option><option>Facilities</option><option>Other</option>
+      </select>
+      <span id="count-label" style="font-size:13px;color:#6C6A80;margin-left:auto;"></span>
+    </div>
+
+    <div id="suggestions-list"></div>
+    <div id="empty-state" style="display:none;">No suggestions found.</div>
+  </div>
+
+</div>
+
+<!-- Firebase SDKs -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getFirestore, collection, addDoc, getDocs, doc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+  // ============================================================
+  // PASTE YOUR FIREBASE CONFIG HERE
+  // ============================================================
+  const firebaseConfig = {
+    apiKey: "AIzaSyCC0WdnNXvseLa8h0sUenvat5pLLDbXw9w",
+    authDomain: "suggestion-box-fd277.firebaseapp.com",
+    projectId: "suggestion-box-fd277",
+    storageBucket: "suggestion-box-fd277.firebasestorage.app",
+    messagingSenderId: "203584049834",
+    appId: "1:203584049834:web:b720efb62d78d4d26436d3"
+  };
+  // ============================================================
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  const DEFAULT_PASSWORD = "admin123";
+  const PASSWORD_KEY = "admin_password";
+  const STATUS_COLORS = { New: "#4F6EF7", "Under Review": "#F5A623", Resolved: "#27AE60", Dismissed: "#999" };
+
+  let currentView = "submit";
+  let adminPassword = DEFAULT_PASSWORD;
+  let allSuggestions = [];
+  let anonymous = true;
+
+  // --- Elements ---
+  const $ = id => document.getElementById(id);
+
+  // --- Init ---
+  async function init() {
+    // Load password from Firestore settings
+    try {
+      const snap = await getDocs(collection(db, "settings"));
+      snap.forEach(d => { if (d.id === PASSWORD_KEY) adminPassword = d.data().value; });
+    } catch(e) {}
+
+    // Listen to suggestions in real time
+    onSnapshot(collection(db, "suggestions"), snap => {
+      allSuggestions = [];
+      snap.forEach(d => allSuggestions.push({ id: d.id, ...d.data() }));
+      allSuggestions.sort((a, b) => b.timestamp - a.timestamp);
+      renderSuggestions();
+    });
+
+    $("loading-screen").style.display = "none";
+    $("app").style.display = "flex";
+    showView("submit");
+  }
+
+  // --- Views ---
+  function showView(view) {
+    currentView = view;
+    ["submit","login","admin"].forEach(v => $("view-" + v).style.display = "none");
+    $("view-" + view).style.display = "block";
+    $("admin-btn").textContent = view === "admin" ? "← Exit Admin" : "Admin";
+    if (view === "admin") {
+      $("header-wrap").style.maxWidth = "700px";
+    } else {
+      $("header-wrap").style.maxWidth = "560px";
+    }
+  }
+
+  $("admin-btn").onclick = () => {
+    if (currentView === "admin") { showView("submit"); } else { showView("login"); }
+  };
+
+  // --- Submit ---
+  $("form-text").oninput = () => {
+    $("submit-btn").disabled = !$("form-text").value.trim();
+  };
+
+  let anonState = true;
+  $("anon-toggle").onclick = () => {
+    anonState = !anonState;
+    $("anon-toggle").style.background = anonState ? "#4F6EF7" : "#2E2C3D";
+    $("anon-knob").style.left = anonState ? "18px" : "3px";
+  };
+
+  $("submit-btn").onclick = async () => {
+    const text = $("form-text").value.trim();
+    if (!text) return;
+    $("submit-btn").disabled = true;
+    $("submit-btn").textContent = "Submitting...";
+    try {
+      await addDoc(collection(db, "suggestions"), {
+        category: $("form-category").value,
+        text,
+        date: new Date().toISOString().split("T")[0],
+        timestamp: Date.now(),
+        status: "New"
+      });
+      $("form-text").value = "";
+      $("form-category").value = "General";
+      $("thanks-banner").style.display = "flex";
+      setTimeout(() => $("thanks-banner").style.display = "none", 5000);
+    } catch(e) {
+      alert("Failed to submit. Please try again.");
+    }
+    $("submit-btn").disabled = false;
+    $("submit-btn").textContent = "Submit Suggestion";
+  };
+
+  // --- Login ---
+  $("login-password").onkeydown = e => { if (e.key === "Enter") $("login-btn").click(); };
+  $("login-btn").onclick = () => {
+    const pw = $("login-password").value;
+    if (pw === adminPassword) {
+      $("login-error").style.display = "none";
+      $("login-password").value = "";
+      showView("admin");
+    } else {
+      $("login-error").textContent = "Incorrect password. Try again.";
+      $("login-error").style.display = "block";
+    }
+  };
+
+  // --- Change Password ---
+  $("change-pw-toggle").onclick = () => {
+    const sec = $("pw-section");
+    const visible = sec.style.display !== "none";
+    sec.style.display = visible ? "none" : "block";
+    $("change-pw-toggle").textContent = visible ? "Change Password" : "Cancel";
+    $("pw-error").style.display = "none";
+    $("pw-success").style.display = "none";
+    ["pw-current","pw-new","pw-confirm"].forEach(id => $(id).value = "");
+  };
+
+  $("pw-save-btn").onclick = async () => {
+    $("pw-error").style.display = "none";
+    const cur = $("pw-current").value;
+    const next = $("pw-new").value;
+    const confirm = $("pw-confirm").value;
+    if (cur !== adminPassword) { showPwError("Current password is incorrect."); return; }
+    if (next.length < 6) { showPwError("New password must be at least 6 characters."); return; }
+    if (next !== confirm) { showPwError("New passwords don't match."); return; }
+    try {
+      await updateDoc(doc(db, "settings", PASSWORD_KEY), { value: next });
+    } catch {
+      // Doc may not exist yet, create it
+      await addDoc(collection(db, "settings"), { value: next });
+    }
+    adminPassword = next;
+    $("pw-success").style.display = "block";
+    ["pw-current","pw-new","pw-confirm"].forEach(id => $(id).value = "");
+    setTimeout(() => {
+      $("pw-success").style.display = "none";
+      $("pw-section").style.display = "none";
+      $("change-pw-toggle").textContent = "Change Password";
+    }, 2000);
+  };
+
+  function showPwError(msg) {
+    $("pw-error").textContent = msg;
+    $("pw-error").style.display = "block";
+  }
+
+  // --- Filters ---
+  $("filter-status").onchange = renderSuggestions;
+  $("filter-category").onchange = renderSuggestions;
+
+  // --- Render Suggestions ---
+  function renderSuggestions() {
+    const fs = $("filter-status").value;
+    const fc = $("filter-category").value;
+    const filtered = allSuggestions.filter(s =>
+      (fs === "All" || s.status === fs) &&
+      (fc === "All" || s.category === fc)
+    );
+    $("count-label").textContent = `${filtered.length} suggestion${filtered.length !== 1 ? "s" : ""}`;
+    const list = $("suggestions-list");
+    $("empty-state").style.display = filtered.length === 0 ? "block" : "none";
+    list.innerHTML = "";
+    filtered.forEach(s => {
+      const color = STATUS_COLORS[s.status] || "#999";
+      const card = document.createElement("div");
+      card.className = "suggestion-card";
+      card.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span class="tag">${s.category}</span>
+            <span class="status-badge" style="color:${color};">● ${s.status}</span>
+          </div>
+          <span style="font-size:11px;color:#3E3C50;">${s.date}</span>
+        </div>
+        <p style="font-size:14px;color:#C8C6D8;line-height:1.6;margin-bottom:16px;">${s.text}</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          ${["New","Under Review","Resolved","Dismissed"].map(st => `
+            <button class="status-btn" data-id="${s.id}" data-status="${st}"
+              style="border:1px solid ${s.status===st ? STATUS_COLORS[st] : "#2E2C3D"};
+                     background:${s.status===st ? STATUS_COLORS[st]+"22" : "none"};
+                     color:${s.status===st ? STATUS_COLORS[st] : "#6C6A80"};">
+              ${st}
+            </button>`).join("")}
+          <button class="delete-btn" data-id="${s.id}">Delete</button>
+        </div>`;
+      list.appendChild(card);
+    });
+
+    // Status buttons
+    list.querySelectorAll(".status-btn").forEach(btn => {
+      btn.onclick = () => updateStatus(btn.dataset.id, btn.dataset.status);
+    });
+    list.querySelectorAll(".delete-btn").forEach(btn => {
+      btn.onclick = () => deleteSuggestion(btn.dataset.id);
+    });
+  }
+
+  async function updateStatus(id, status) {
+    await updateDoc(doc(db, "suggestions", id), { status });
+  }
+
+  async function deleteSuggestion(id) {
+    await deleteDoc(doc(db, "suggestions", id));
+  }
+
+  init();
+</script>
+</body>
+</html>
